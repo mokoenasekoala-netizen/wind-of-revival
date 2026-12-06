@@ -1,35 +1,40 @@
 [build]
   publish = "."
+
 [functions]
   directory = "netlify/functions"
 
-# Short, clean web addresses (the .html versions keep working too)
 [[redirects]]
   from = "/crew"
   to = "/admin.html"
   status = 200
+
 [[redirects]]
   from = "/live"
   to = "/live.html"
   status = 200
+
 [[redirects]]
   from = "/sermons"
   to = "/sermons.html"
   status = 200
 
-# Keep the crew page out of Google
+[[redirects]]
+  from = "/gallery"
+  to = "/gallery.html"
+  status = 200
+
+[[redirects]]
+  from = "/testimonies"
+  to = "/testimonies.html"
+  status = 200
+
 [[headers]]
   for = "/admin.html"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
 [[headers]]
   for = "/crew"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
-
-# media.woric.org opens the media crew login (the address bar stays media.woric.org)
-[[redirects]]
-  from = "https://media.woric.org/"
-  to = "/admin.html"
-  status = 200
-  force = true
