@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="images/logo.jpg">
+<link rel="canonical" href="https://www.woric-ministries.org/testimonies.html">
 </head>
 <body data-wr>
 <div id="bar"></div>
@@ -35,13 +36,15 @@
 </div></section>
 <section class="alt-bg"><div class="wrap cols">
 <div class="rv"><h2 data-en="Share your testimony" data-st="Arolelana bopaki ba hao">Share your testimony</h2>
-<p class="p" data-en="Your message goes to the church by email. It is only shown on this website after the church has read it and has your permission." data-st="Molaetsa oa hau o ea kerekeng ka email. O hlahisoa webosaeteng ena feela ha kereke e se e o balile 'me e na le tumello ea hau.">Your message goes to the church by email. It is only shown on this website after the church has read it and has your permission.</p></div>
-<form id="tf" class="rv" style="--i:1">
-<label for="n" data-en="Your name (or write Anonymous)" data-st="Lebitso la hau (kapa ngola Anonymous)">Your name (or write Anonymous)</label><input id="n" autocomplete="name">
-<label for="m" data-en="Your testimony" data-st="Bopaki ba hao">Your testimony</label><textarea id="m" rows="7" required></textarea>
+<p class="p" data-en="Type your testimony and send it. The church team reads every one, and it is only shown here after they have approved it." data-st="Ngola bopaki ba hao 'me u bo romelle. Sehlopha sa kereke se bala bohle, 'me bo hlahisoa mona feela ha se se bo amohetse.">Type your testimony and send it. The church team reads every one, and it is only shown here after they have approved it.</p></div>
+<form id="tf" class="rv" style="--i:1" novalidate>
+<input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<label for="n" data-en="Your name (or write Anonymous)" data-st="Lebitso la hau (kapa ngola Anonymous)">Your name (or write Anonymous)</label><input id="n" autocomplete="name" maxlength="80">
+<label for="m" data-en="Your testimony" data-st="Bopaki ba hao">Your testimony</label><textarea id="m" rows="7" required minlength="10" maxlength="3000"></textarea>
 <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input id="ag" type="checkbox" required style="width:auto;margin-top:6px"><span data-en="I agree that the church may share my testimony on this website." data-st="Ke dumela hore kereke e ka arolelana bopaki ba ka webosaeteng ena.">I agree that the church may share my testimony on this website.</span></label>
 <p><button class="btn" type="submit" data-en="Send testimony" data-st="Romella bopaki">Send testimony</button></p>
-<p id="ok" data-en="Your email app has opened. Press send there." data-st="Email ea hau e butsoe. Hatella ho romella moo.">Your email app has opened. Press send there.</p>
+<p id="ok" data-en="Thank you! Your testimony was received. It will appear after the church has read it." data-st="Re leboha! Bopaki ba hao bo amohetsoe. Bo tla hlaha ha kereke e se e bo balile.">Thank you! Your testimony was received. It will appear after the church has read it.</p>
+<p id="er" class="er" data-en="Sorry, it could not be sent. Please check your internet and try again." data-st="Ts'oarelo, ha bo a ka ba romelloa. Ka kopo hlahloba inthanete 'me u leke hape.">Sorry, it could not be sent. Please check your internet and try again.</p>
 </form></div></section>
 </main>
 <footer>
@@ -52,13 +55,21 @@
 <script src="common.js"></script>
 <script>
 (function(){
- var $=function(i){return document.getElementById(i)};
+ var $=function(i){return document.getElementById(i)},t0=Date.now();
  if(WR.ready)WR.list("testimonies",100,["name","text"]).then(function(d){d.forEach(function(o,i){$("tg").append(WR.quote(o,i,false))});$("none").hidden=d.length>0});
  else $("none").hidden=false;
- $("tf").onsubmit=function(e){
-  e.preventDefault();var n=$("n").value,m=$("m").value;
-  location.href="mailto:prophetpaulmokhathatsi@gmail.com?subject="+encodeURIComponent("Testimony")+"&body="+encodeURIComponent((n?"From: "+n+"\n\n":"")+m+"\n\n(I agree that the church may share my testimony on its website.)");
-  $("ok").classList.add("on");
+ $("tf").onsubmit=async function(e){
+  e.preventDefault();$("ok").classList.remove("on");$("er").classList.remove("on");
+  var text=$("m").value.trim(),name=$("n").value.trim()||"Anonymous";
+  if(text.length<10||!$("ag").checked){$("m").reportValidity&&$("tf").reportValidity();return}
+  if($("hp").value||Date.now()-t0<3000){$("ok").classList.add("on");return}          // looks like a robot: pretend it worked
+  var last=0;try{last=+localStorage.getItem("wr_t")||0}catch(x){}
+  if(Date.now()-last<60000){$("er").classList.add("on");return}
+  var btn=$("tf").querySelector("button[type=submit]");btn.disabled=true;
+  var ok=WR.ready&&await WR.submit("testimony_submissions",{name:name.slice(0,80),text:text.slice(0,3000),date:new Date().toISOString()});
+  btn.disabled=false;
+  if(ok){try{localStorage.setItem("wr_t",String(Date.now()))}catch(x){}$("tf").reset();$("ok").classList.add("on")}
+  else $("er").classList.add("on");
  };
 })();
 </script>

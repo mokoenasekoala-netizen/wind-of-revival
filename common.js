@@ -14,6 +14,7 @@ function embed(u){
 function play(e){return e+(e.indexOf("youtube")>-1?"?autoplay=1&mute=1":"&autoplay=true")}
 var WR=window.WR={embed:embed,ready:ready,f:f,yt:yt,
  sermons:function(n){return fetch(B+"sermons?orderBy=date%20desc&pageSize="+n+MASK).then(function(r){return r.json()}).then(function(d){return d.documents||[]}).catch(function(){return[]})},
+ submit:function(col,fields){var f={};for(var k in fields)f[k]={stringValue:fields[k]};return fetch(B+col+"?key="+encodeURIComponent(C.apiKey||""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:f})}).then(function(r){return r.ok}).catch(function(){return false})},
  id:function(o){return o.name.split("/").pop()},
  list:function(col,n,fs){return fetch(B+col+"?orderBy=date%20desc&pageSize="+n+(fs||[]).map(function(k){return"&mask.fieldPaths="+k}).join("")).then(function(r){return r.json()}).then(function(d){return d.documents||[]}).catch(function(){return[]})},
  doc:function(col,id){return fetch(B+col+"/"+encodeURIComponent(id)).then(function(r){return r.ok?r.json():null}).catch(function(){return null})},

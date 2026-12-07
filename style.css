@@ -135,3 +135,5 @@ footer small{opacity:.75}
 .tq blockquote{margin:0;font-size:1.08rem;line-height:1.7;white-space:pre-line}
 .tq blockquote:before{content:"\201C";font:400 3rem/0 "DM Serif Display",serif;color:var(--flame);display:block;margin-bottom:16px}
 .tq figcaption{color:var(--rose);font-weight:600}
+
+.er{display:none;font-weight:600;color:#e11d48}.er.on{display:block}

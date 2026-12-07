@@ -15,6 +15,7 @@ button.g{background:#555}button.sm{padding:4px 12px;font-size:.85rem;background:
 .row span{flex:1}.row .sm,.row a{margin:0 0 0 4px}
 #ls{font-weight:600}.chk{display:flex;gap:8px;align-items:center;font-weight:400}.chk input{width:auto}
 .hint{font-size:.88rem;color:#555;margin:6px 0}
+.pend{border-bottom:1px solid #eee;padding:10px 0}.pend p{white-space:pre-wrap;margin:6px 0}.pend small{color:#666}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:14px}
 .tn img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.tn button{width:100%;margin:4px 0 0}
 </style></head><body><main>
@@ -58,6 +59,10 @@ button.g{background:#555}button.sm{padding:4px 12px;font-size:.85rem;background:
 <button id="gu">Upload photos</button> <span id="gs"></span>
 <div class="thumbs" id="gl"></div></div>
 
+<div class="box"><h2 id="phd">Testimonies waiting for approval</h2>
+<p class="hint">Visitors send these from the website. Nothing shows publicly until you approve it.</p>
+<div id="pl"></div></div>
+
 <div class="box"><h2>Testimonies</h2>
 <form id="tf">
 <label for="tn">Name (first name, or "Anonymous")</label><input id="tn" required>
@@ -71,7 +76,7 @@ button.g{background:#555}button.sm{padding:4px 12px;font-size:.85rem;background:
 <script src="config.js"></script>
 <script>
 var C=window.CFG,B="https://firestore.googleapis.com/v1/projects/"+C.projectId+"/databases/(default)/documents/",T=sessionStorage.getItem("t"),$=function(i){return document.getElementById(i)};
-var D=["ti","sp","dt","ur","sc","nt","bd"],editId=null;
+var D=["ti","sp","dt","ur","sc","nt","bd"],editId=null,pendingId=null;
 function today(){return new Date().toISOString().slice(0,10)}
 $("dt").value=today();$("wl").href=C.whatsappChannel;
 function show(){var ok=!!T;$("login").hidden=ok;$("app").hidden=!ok;if(ok){load();loadDraft()}}
@@ -93,7 +98,7 @@ function api(path,method,body){
 function setLive(on){var u=on?$("lu").value.trim():"";if(on&&!/^https?:\/\/([\w-]+\.)?(facebook\.com|fb\.watch|youtube\.com|youtu\.be)\//i.test(u)){alert("Paste the link of today's live video (from Facebook) first.");return Promise.resolve()}return api("settings/live?updateMask.fieldPaths=live&updateMask.fieldPaths=url","PATCH",{fields:{live:{booleanValue:on},url:{stringValue:u}}}).then(function(){$("ls").textContent=on?"● The website is showing LIVE now.":"Live is OFF on the website."})}
 $("on").onclick=function(){setLive(true)};$("off").onclick=function(){setLive(false)};
 function sv(o,k){return(o.fields&&o.fields[k]&&o.fields[k].stringValue)||""}
-async function load(){loadGallery();loadTestimonies();
+async function load(){loadGallery();loadTestimonies();loadPending();
  var d=await api("settings/live");$("ls").textContent=d.fields&&d.fields.live&&d.fields.live.booleanValue?"● The website is showing LIVE now.":"Live is OFF on the website.";if(sv(d,"url"))$("lu").value=sv(d,"url");
  var s=await api("sermons?orderBy=date%20desc&pageSize=30&mask.fieldPaths=title&mask.fieldPaths=date&mask.fieldPaths=preview"),g=$("list");g.textContent="";
  (s.documents||[]).forEach(function(o){
@@ -186,7 +191,25 @@ async function loadTestimonies(){
 }
 $("tf").onsubmit=async function(e){
  e.preventDefault();
- try{await api("testimonies","POST",{fields:{name:{stringValue:$("tn").value.trim()},text:{stringValue:$("tt").value.trim()},date:{stringValue:new Date().toISOString()}}});$("tf").reset();loadTestimonies()}catch(err){}
+ try{await api("testimonies","POST",{fields:{name:{stringValue:$("tn").value.trim()},text:{stringValue:$("tt").value.trim()},date:{stringValue:new Date().toISOString()}}});$("tf").reset();loadTestimonies();if(pendingId){await api("testimony_submissions/"+encodeURIComponent(pendingId),"DELETE");pendingId=null;loadPending()}}catch(err){}
 };
+
+async function loadPending(){
+ var s=await api("testimony_submissions?orderBy=date%20desc&pageSize=50"),g=$("pl"),docs=s.documents||[];g.textContent="";
+ $("phd").textContent="Testimonies waiting for approval ("+docs.length+")";
+ if(!docs.length){var e=document.createElement("p");e.className="hint";e.textContent="Nothing waiting.";g.append(e)}
+ docs.forEach(function(o){
+  var id=o.name.split("/").pop(),nm=sv(o,"name")||"Anonymous",tx=sv(o,"text"),w=document.createElement("div");w.className="pend";
+  var h=document.createElement("strong");h.textContent=nm;var d=document.createElement("small");d.textContent="  "+sv(o,"date").slice(0,10);
+  var p=document.createElement("p");p.textContent=tx;
+  var ok=document.createElement("button");ok.textContent="Approve & publish";
+  ok.onclick=async function(){try{await api("testimonies","POST",{fields:{name:{stringValue:nm},text:{stringValue:tx},date:{stringValue:new Date().toISOString()}}});await api("testimony_submissions/"+encodeURIComponent(id),"DELETE");loadTestimonies();loadPending()}catch(err){}};
+  var ed=document.createElement("button");ed.className="g";ed.textContent="Edit first";
+  ed.onclick=function(){$("tn").value=nm;$("tt").value=tx;pendingId=id;$("tf").scrollIntoView({behavior:"smooth"});alert("Fix the text if you need to, tick the permission box and press Post testimony. The waiting one is removed automatically.")};
+  var del=document.createElement("button");del.className="sm";del.textContent="Delete";
+  del.onclick=async function(){if(confirm("Delete this submission?")){try{await api("testimony_submissions/"+encodeURIComponent(id),"DELETE");loadPending()}catch(err){}}};
+  w.append(h,d,p,ok,ed,del);g.append(w);
+ });
+}
 show();
 </script></body></html>
